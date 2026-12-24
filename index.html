@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เกมจัดรูปภาพ | Sliding Puzzle Game</title>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+      --card-bg: rgba(30, 41, 59, 0.85);
+      --border: rgba(148, 163, 184, 0.2);
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --accent: #a855f7;
+      --success: #22c55e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Kanit', sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 14px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      font-weight: 700;
+      background: linear-gradient(90deg, #38bdf8, #a855f7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Stats Bar */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    /* Puzzle Board */
+    .board-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 500px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      background: #0f172a;
+      border-radius: 14px;
+      padding: 6px;
+      border: 2px solid var(--border);
+    }
+
+    #board {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      gap: 3px;
+    }
+
+    .tile {
+      position: relative;
+      border-radius: 6px;
+      cursor: pointer;
+      background-repeat: no-repeat;
+      transition: transform 0.12s ease, filter 0.15s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      overflow: hidden;
+    }
+
+    .tile:hover {
+      filter: brightness(1.08);
+      transform: scale(0.985);
+    }
+
+    .tile.empty {
+      background: rgba(15, 23, 42, 0.6) !important;
+      border: 1px dashed rgba(148, 163, 184, 0.25);
+      cursor: default;
+    }
+
+    .tile.empty:hover {
+      transform: none;
+      filter: none;
+    }
+
+    .tile-number {
+      position: absolute;
+      top: 4px;
+      left: 5px;
+      background: rgba(15, 23, 42, 0.72);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    .hide-numbers .tile-number {
+      display: none;
+    }
+
+    #previewOverlay {
+      position: absolute;
+      inset: 6px;
+      border-radius: 10px;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 10;
+    }
+
+    #previewOverlay.show {
+      opacity: 1;
+    }
+
+    /* Controls Sidebar */
+    .control-group {
+      margin-bottom: 18px;
+    }
+
+    .control-group label {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.7);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+
+    .btn:hover {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.15);
+    }
+
+    .btn.active {
+      background: var(--primary);
+      color: #0f172a;
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      border: none;
+      color: #fff;
+      font-weight: 600;
+      padding: 11px;
+      font-size: 1rem;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.1);
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+    }
+
+    .image-selector {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .img-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 10px;
+      background-size: cover;
+      background-position: center;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .img-thumb:hover {
+      transform: scale(1.03);
+    }
+
+    .img-thumb.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+
+    .upload-label {
+      display: block;
+      margin-top: 10px;
+      padding: 9px;
+      text-align: center;
+      border: 1px dashed var(--primary);
+      border-radius: 10px;
+      color: var(--primary);
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .upload-label:hover {
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    #imageUpload { display: none; }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* Win Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal {
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      max-width: 380px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal h2 {
+      color: var(--success);
+      font-size: 1.7rem;
+      margin-bottom: 10px;
+    }
+
+    .modal p {
+      color: var(--muted);
+      margin-bottom: 18px;
+      line-height: 1.6;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 12px;
+      line-height: 1.6;
+    }
+
+    footer strong {
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🧩 เกมจัดรูปภาพ (Sliding Puzzle)</h1>
+      <p>เลื่อนชิ้นส่วนภาพให้เรียงกลับมาสมบูรณ์ ฝึกไหวพริบและความเร็ว พร้อมระบบจับเวลา</p>
+    </header>
+
+    <div class="main-grid">
+      <!-- Game Board Area -->
+      <div class="card">
+        <div class="stats">
+          <div class="stat-box">
+            <div class="stat-label">⏱️ เวลา</div>
+            <div class="stat-value" id="timer">00:00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">👣 จำนวนครั้ง</div>
+            <div class="stat-value" id="moves">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">🏆 สถิติดีที่สุด</div>
+            <div class="stat-value" id="bestTime">--:--</div>
+          </div>
+        </div>
+
+        <div class="board-wrapper">
+          <div id="board"></div>
+          <div id="previewOverlay"></div>
+        </div>
+      </div>
+
+      <!-- Controls Sidebar -->
+      <div class="card">
+        <div class="control-group">
+          <label>ขนาดตาราง (ความยาก)</label>
+          <div class="btn-grid" id="sizeButtons">
+            <button class="btn active" data-size="3">3×3</button>
+            <button class="btn" data-size="4">4×4</button>
+            <button class="btn" data-size="5">5×5</button>
+            <button class="btn" data-size="6">6×6</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>เลือกรูปภาพ (SVG ปลอดลิขสิทธิ์ 100%)</label>
+          <div class="image-selector" id="imageSelector"></div>
+          <label for="imageUpload" class="upload-label">📁 อัปโหลดรูปภาพจากเครื่องของคุณ</label>
+          <input type="file" id="imageUpload" accept="image/*" />
+        </div>
+
+        <button class="btn btn-primary" id="shuffleBtn">🔀 สลับภาพ / เริ่มเกมใหม่</button>
+
+        <div class="action-row">
+          <button class="btn" id="previewBtn">👁️ ดูภาพต้นฉบับ</button>
+          <button class="btn" id="toggleNumBtn">🔢 ซ่อนตัวเลข</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      จัดทำโดย: <strong>[เกียรติศักดิ์ นวลคำ]</strong> | รหัสนิสิต: <strong>68310651</strong><br />
+    </footer>
+  </div>
+
+  <!-- Win Modal -->
+  <div class="modal-backdrop" id="winModal">
+    <div class="modal">
+      <h2>🎉 ยินดีด้วย! คุณทำสำเร็จ</h2>
+      <p id="winDetails"></p>
+      <button class="btn btn-primary" id="playAgainBtn">เล่นอีกครั้ง</button>
+    </div>
+  </div>
+
+  <script>
+    // 4 Built-in Copyright-Free Artistic SVG Images
+    const presetImages = [
+      // 1. Sunset Mountain
+      "data:image/svg+xml;utf8," + encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1e1b4b"/>
+              <stop offset="50%" stop-color="#be185d"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+          <rect width="600" height="600" fill="url(#sky)"/>
+          <circle cx="300" cy="270" r="85" fill="#fef08a"/>
+          <polygon points="0,420 140,240 280,420" fill="#4c1d95"/>
+          <polygon points="180,440 360,200 540,440" fill="#312e81"/>
+          <polygon points="390,450 530,270 650,450" fill="#1e1b4b"/>
+          <rect y="410" width="600" height="190" fill="#0f172a"/>
+          <ellipse cx="300" cy="460" rx="110" ry="12" fill="#f59e0b" opacity="0.5"/>
+          <ellipse cx="300" cy="495" rx="70" ry="8" fill="#fef08a" opacity="0.4"/>
+          <ellipse cx="300" cy="525" rx="40" ry="5" fill="#fef08a" opacity="0.3"/>
+        </svg>
+      `),
+      // 2. Cosmic Space
+      "data:image/svg+xml;utf8," + encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+          <defs>
+            <radialGradient id="sp" cx="50%" cy="50%" r="70%">
+              <stop offset="0%" stop-color="#3b0764"/>
+              <stop offset="60%" stop-color="#0f172a"/>
+              <stop offset="100%" stop-color="#020617"/>
+            </radialGradient>
+            <linearGradient id="pl" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#a855f7"/>
+            </linearGradient>
+          </defs>
+          <rect width="600" height="600" fill="url(#sp)"/>
+          <circle cx="90" cy="80" r="3" fill="#fff"/>
+          <circle cx="510" cy="110" r="4" fill="#fde047"/>
+          <circle cx="480" cy="470" r="3" fill="#fff"/>
+          <circle cx="110" cy="490" r="5" fill="#38bdf8"/>
+          <circle cx="220" cy="120" r="2" fill="#fff"/>
+          <circle cx="400" cy="200" r="2" fill="#fff"/>
+          <circle cx="300" cy="300" r="130" fill="url(#pl)"/>
+          <ellipse cx="300" cy="300" rx="230" ry="45" fill="none" stroke="#f0abfc" stroke-width="18" transform="rotate(-18 300 300)" opacity="0.85"/>
+          <circle cx="130" cy="200" r="32" fill="#f97316"/>
+        </svg>
+      `),
+      // 3. Geometric Art
+      "data:image/svg+xml;utf8," + encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+          <rect width="600" height="600" fill="#0f172a"/>
+          <rect x="40" y="40" width="240" height="240" rx="30" fill="#38bdf8"/>
+          <circle cx="440" cy="160" r="120" fill="#f43f5e"/>
+          <polygon points="40,560 160,320 280,560" fill="#facc15"/>
+          <rect x="320" y="320" width="240" height="240" rx="120" fill="#22c55e"/>
+          <circle cx="160" cy="160" r="60" fill="#0f172a"/>
+          <rect x="380" y="100" width="120" height="120" fill="#fde047" opacity="0.85"/>
+          <circle cx="440" cy="440" r="55" fill="#0f172a"/>
+        </svg>
+      `),
+      // 4. Tropical Beach
+      "data:image/svg+xml;utf8," + encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+          <rect width="600" height="320" fill="#38bdf8"/>
+          <circle cx="470" cy="110" r="55" fill="#fde047"/>
+          <rect y="300" width="600" height="150" fill="#0284c7"/>
+          <rect y="430" width="600" height="170" fill="#fde68a"/>
+          <path d="M0,430 Q150,400 300,430 T600,430 L600,455 Q450,425 300,455 T0,455 Z" fill="#e0f2fe"/>
+          <path d="M120,520 Q135,360 165,240" stroke="#78350f" stroke-width="22" fill="none" stroke-linecap="round"/>
+          <path d="M165,240 Q90,210 40,260" stroke="#15803d" stroke-width="22" fill="none" stroke-linecap="round"/>
+          <path d="M165,240 Q120,160 65,165" stroke="#16a34a" stroke-width="20" fill="none" stroke-linecap="round"/>
+          <path d="M165,240 Q230,175 290,215" stroke="#15803d" stroke-width="22" fill="none" stroke-linecap="round"/>
+          <path d="M165,240 Q240,245 275,305" stroke="#22c55e" stroke-width="20" fill="none" stroke-linecap="round"/>
+        </svg>
+      `)
+    ];
+
+    let size = 3;
+    let currentImage = presetImages[0];
+    let tiles = [];
+    let moves = 0;
+    let seconds = 0;
+    let timerInterval = null;
+    let gameStarted = false;
+    let showNumbers = true;
+
+    const boardEl = document.getElementById('board');
+    const timerEl = document.getElementById('timer');
+    const movesEl = document.getElementById('moves');
+    const bestTimeEl = document.getElementById('bestTime');
+    const previewOverlay = document.getElementById('previewOverlay');
+    const imageSelector = document.getElementById('imageSelector');
+    const winModal = document.getElementById('winModal');
+    const winDetails = document.getElementById('winDetails');
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateBestTimeDisplay() {
+      const best = localStorage.getItem(`puzzle_best_${size}`);
+      bestTimeEl.textContent = best ? formatTime(Number(best)) : '--:--';
+    }
+
+    function startTimer() {
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        seconds++;
+        timerEl.textContent = formatTime(seconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function resetStats() {
+      stopTimer();
+      seconds = 0;
+      moves = 0;
+      gameStarted = false;
+      timerEl.textContent = '00:00';
+      movesEl.textContent = '0';
+      updateBestTimeDisplay();
+    }
+
+    function initSolvedBoard() {
+      const total = size * size;
+      tiles = Array.from({ length: total }, (_, i) => i);
+    }
+
+    // Shuffle by simulating valid random moves so the puzzle is ALWAYS 100% solvable
+    function shuffleBoard() {
+      resetStats();
+      initSolvedBoard();
+      let emptyIdx = tiles.length - 1;
+      let lastIdx = -1;
+      const shuffleSteps = size * size * 35;
+
+      for (let i = 0; i < shuffleSteps; i++) {
+        const neighbors = getNeighbors(emptyIdx).filter(n => n !== lastIdx);
+        const randomNeighbor = neighbors[Math.floor(Math.random() * neighbors.length)];
+        [tiles[emptyIdx], tiles[randomNeighbor]] = [tiles[randomNeighbor], tiles[emptyIdx]];
+        lastIdx = emptyIdx;
+        emptyIdx = randomNeighbor;
+      }
+
+      renderBoard();
+    }
+
+    function getNeighbors(index) {
+      const row = Math.floor(index / size);
+      const col = index % size;
+      const neighbors = [];
+      if (row > 0) neighbors.push(index - size);
+      if (row < size - 1) neighbors.push(index + size);
+      if (col > 0) neighbors.push(index - 1);
+      if (col < size - 1) neighbors.push(index + 1);
+      return neighbors;
+    }
+
+    function renderBoard() {
+      boardEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+      boardEl.style.gridTemplateRows = `repeat(${size}, 1fr)`;
+      boardEl.innerHTML = '';
+      boardEl.classList.toggle('hide-numbers', !showNumbers);
+      previewOverlay.style.backgroundImage = `url("${currentImage}")`;
+
+      const emptyVal = size * size - 1;
+
+      tiles.forEach((val, idx) => {
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+
+        if (val === emptyVal) {
+          tile.classList.add('empty');
+        } else {
+          const origRow = Math.floor(val / size);
+          const origCol = val % size;
+          tile.style.backgroundImage = `url("${currentImage}")`;
+          tile.style.backgroundSize = `${size * 100}% ${size * 100}%`;
+          tile.style.backgroundPosition = `${(origCol / (size - 1)) * 100}% ${(origRow / (size - 1)) * 100}%`;
+
+          const num = document.createElement('span');
+          num.className = 'tile-number';
+          num.textContent = val + 1;
+          tile.appendChild(num);
+
+          tile.addEventListener('click', () => handleTileClick(idx));
+        }
+
+        boardEl.appendChild(tile);
+      });
+    }
+
+    function handleTileClick(idx) {
+      const emptyVal = size * size - 1;
+      const emptyIdx = tiles.indexOf(emptyVal);
+      if (!getNeighbors(emptyIdx).includes(idx)) return;
+
+      if (!gameStarted) {
+        gameStarted = true;
+        startTimer();
+      }
+
+      [tiles[emptyIdx], tiles[idx]] = [tiles[idx], tiles[emptyIdx]];
+      moves++;
+      movesEl.textContent = moves;
+      renderBoard();
+      checkWin();
+    }
+
+    function checkWin() {
+      const isSolved = tiles.every((val, idx) => val === idx);
+      if (!isSolved) return;
+
+      stopTimer();
+      const key = `puzzle_best_${size}`;
+      const best = localStorage.getItem(key);
+      let isNewRecord = false;
+      if (!best || seconds < Number(best)) {
+        localStorage.setItem(key, seconds);
+        isNewRecord = true;
+      }
+      updateBestTimeDisplay();
+
+      winDetails.innerHTML = `
+        ขนาดตาราง: <strong>${size}×${size}</strong><br/>
+        เวลาที่ใช้: <strong>${formatTime(seconds)}</strong><br/>
+        จำนวนครั้งที่เลื่อน: <strong>${moves} ครั้ง</strong>
+        ${isNewRecord ? '<br/><span style="color:#facc15;">🌟 ทำลายสถิติเวลาดีที่สุดใหม่!</span>' : ''}
+      `;
+      winModal.classList.add('show');
+    }
+
+    // Build preset image selector
+    presetImages.forEach((src, i) => {
+      const thumb = document.createElement('div');
+      thumb.className = 'img-thumb' + (i === 0 ? ' active' : '');
+      thumb.style.backgroundImage = `url("${src}")`;
+      thumb.addEventListener('click', () => {
+        document.querySelectorAll('.img-thumb').forEach(el => el.classList.remove('active'));
+        thumb.classList.add('active');
+        currentImage = src;
+        renderBoard();
+      });
+      imageSelector.appendChild(thumb);
+    });
+
+    // Custom Image Upload (auto center-cropped to square via canvas)
+    document.getElementById('imageUpload').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const side = Math.min(img.width, img.height);
+          canvas.width = 600;
+          canvas.height = 600;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 600, 600);
+          currentImage = canvas.toDataURL('image/jpeg', 0.9);
+          document.querySelectorAll('.img-thumb').forEach(el => el.classList.remove('active'));
+          shuffleBoard();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Size buttons
+    document.querySelectorAll('#sizeButtons .btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#sizeButtons .btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        size = Number(btn.dataset.size);
+        shuffleBoard();
+      });
+    });
+
+    document.getElementById('shuffleBtn').addEventListener('click', shuffleBoard);
+    document.getElementById('playAgainBtn').addEventListener('click', () => {
+      winModal.classList.remove('show');
+      shuffleBoard();
+    });
+
+    // Preview button
+    const previewBtn = document.getElementById('previewBtn');
+    const showPreview = () => previewOverlay.classList.add('show');
+    const hidePreview = () => previewOverlay.classList.remove('show');
+    previewBtn.addEventListener('mousedown', showPreview);
+    previewBtn.addEventListener('mouseup', hidePreview);
+    previewBtn.addEventListener('mouseleave', hidePreview);
+    previewBtn.addEventListener('touchstart', (e) => { e.preventDefault(); showPreview(); });
+    previewBtn.addEventListener('touchend', hidePreview);
+
+    // Toggle numbers
+    const toggleNumBtn = document.getElementById('toggleNumBtn');
+    toggleNumBtn.addEventListener('click', () => {
+      showNumbers = !showNumbers;
+      toggleNumBtn.textContent = showNumbers ? '🔢 ซ่อนตัวเลข' : '🔢 แสดงตัวเลข';
+      boardEl.classList.toggle('hide-numbers', !showNumbers);
+    });
+
+    // Initial start
+    shuffleBoard();
+  </script>
+</body>
+</html>
